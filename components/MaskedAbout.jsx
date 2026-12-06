@@ -3,11 +3,11 @@
 import { useRef, useEffect } from "react";
 import { gsap } from "gsap";
 import ScrollTrigger from "gsap/dist/ScrollTrigger";
-import { ScrollToPlugin } from "gsap/dist/ScrollToPlugin";
 
 export default function MaskedAbout() {
   const container = useRef(null);
   const stickyMask = useRef(null);
+  const backdropOverlay = useRef(null);
   const contentDiv = useRef(null);
   const paragraph1 = useRef(null);
   const paragraph2 = useRef(null);
@@ -15,86 +15,102 @@ export default function MaskedAbout() {
   const paragraph4 = useRef(null);
   const paragraph5 = useRef(null);
 
-  gsap.registerPlugin(ScrollToPlugin);
-
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    // Set initial mask size
-    gsap.set(stickyMask.current, {
-      maskSize: "80%",
-      webkitMaskSize: "80%",
-    });
+    const maskEl = stickyMask.current;
+    const containerEl = container.current;
+    if (!maskEl || !containerEl) return;
 
-    // Set initial content opacity
-    gsap.set(contentDiv.current, {
-      opacity: 1,
-    });
+    const applyMaskSize = (size) => {
+      const value = `${size}%`;
+      maskEl.style.maskSize = value;
+      maskEl.style.webkitMaskSize = value;
+    };
 
-    // Set initial opacity and position for all paragraphs
-    const paragraphs = [paragraph1, paragraph2, paragraph3, paragraph4, paragraph5];
-    paragraphs.forEach(paragraph => {
-      if (paragraph.current) {
-        gsap.set(paragraph.current, {
-          opacity: 0,
-          y: 30,
-        });
+    const ctx = gsap.context(() => {
+      const paragraphs = [
+        paragraph1.current,
+        paragraph2.current,
+        paragraph3.current,
+        paragraph4.current,
+        paragraph5.current,
+      ].filter(Boolean);
+
+      const maskState = { size: 80 };
+      applyMaskSize(80);
+
+      gsap.set(contentDiv.current, { opacity: 1 });
+      gsap.set(paragraphs, { opacity: 0, y: 28 });
+      if (backdropOverlay.current) {
+        gsap.set(backdropOverlay.current, { opacity: 0 });
       }
-    });
 
-    // Create the scroll-triggered animation for mask
-    gsap.to(stickyMask.current, {
-      maskSize: "9200%",
-      webkitMaskSize: "9200%",
-      ease: "power2.in",
-      scrollTrigger: {
-        trigger: container.current,
-        start: "top top",
-        end: "bottom bottom",
-        scrub: true,
-        pin: stickyMask.current,
-        pinSpacing: false,
-        markers: false, // Set to true for debugging
-      },
-    });
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: containerEl,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.6,
+          pin: maskEl,
+          pinSpacing: false,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+        },
+      });
 
-    // Calculate timing for each paragraph
-    const totalParagraphs = 5;
-    const startPercentage = 60;
-    const endPercentage = 80;
-    const totalRange = endPercentage - startPercentage;
-    const stepSize = totalRange / totalParagraphs;
+      // Zoom the "ABOUT ME" mask from 80% screen width until it fills the entire viewport
+      tl.fromTo(
+        maskState,
+        { size: 80 },
+        {
+          size: 9200,
+          duration: 0.55,
+          ease: "power3.in",
+          onUpdate: () => applyMaskSize(maskState.size),
+        },
+        0
+      );
 
-    // Create individual scroll-triggered animations for each paragraph
-    paragraphs.forEach((paragraph, index) => {
-      if (paragraph.current) {
-        const paragraphStart = startPercentage + (index * stepSize);
-        const paragraphEnd = startPercentage + ((index + 1) * stepSize);
-        
-        // Create a timeline for each paragraph with smooth transitions
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: container.current,
-            start: `${paragraphStart}% top`,
-            end: `${paragraphEnd}% top`,
-            scrub: 1, // Smooth scrubbing
-            markers: false, // Set to true for debugging
+      // Fade in a subtle dark scrim right before text reveals to preserve readability
+      if (backdropOverlay.current) {
+        tl.to(
+          backdropOverlay.current,
+          {
+            opacity: 0.35,
+            duration: 0.14,
+            ease: "none",
           },
-        });
-
-        // Animate the paragraph with slide-up and fade-in
-        tl.to(paragraph.current, {
-          opacity: 1,
-          display: "block",
-          y: 0, // Slide up to final position
-          duration: 0.8,
-          ease: "power2.out",
-        });
+          0.48
+        );
       }
-    });
+
+      // Reveal paragraphs sequentially once the mask has zoomed past the viewport edges
+      const revealStart = 0.54;
+      const revealSpan = 0.34;
+      const step = revealSpan / paragraphs.length;
+
+      paragraphs.forEach((paragraph, index) => {
+        tl.to(
+          paragraph,
+          {
+            opacity: 1,
+            y: 0,
+            duration: step * 1.15,
+            ease: "power2.out",
+          },
+          revealStart + index * step
+        );
+      });
+
+      // Brief hold at full opacity before unpinning into the next section
+      tl.to({}, { duration: 0.12 }, 0.88);
+    }, container);
+
+    ScrollTrigger.refresh();
 
     return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+      ctx.revert();
     };
   }, []);
 
@@ -110,13 +126,17 @@ export default function MaskedAbout() {
               muted
               playsInline
               draggable={false}
-              preload="metadata"
-              poster="/about/about-bg.png"
+              preload="auto"
+              poster="/assets/about-bg.png"
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div
+              ref={backdropOverlay}
+              className="pointer-events-none absolute inset-0 bg-black"
+            />
+            <div
               ref={contentDiv}
-              className="z-1 absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] flex w-full md:w-[80%] lg:w-[70%] gap-[10px] md:gap-[20px] items-center flex-col font-roboto px-4 md:px-0 text-white"
+              className="z-10 absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] flex w-full md:w-[80%] lg:w-[70%] gap-[10px] md:gap-[20px] items-center flex-col font-roboto px-4 md:px-0 text-white"
             >
               <p ref={paragraph1} className="w-full text-lg md:text-xl lg:text-2xl font-roboto">
                 I&quot;m a <span className="font-orisis">second-year</span> undergraduate student in <span className="font-orisis">Information Technology</span> at <span className="font-orisis">M.G.M College of Engineering</span>, specializing in web
