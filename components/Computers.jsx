@@ -2,24 +2,20 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Preload } from "@react-three/drei";
+import { OrbitControls, Preload } from "@react-three/drei";
 import ModelLoader from "./ModelLoader";
 import ModelComputer from "./ModelComputer";
 
-const ComputersCanvas = ({ motionRef }) => {
+const ComputersCanvas = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
 
   useEffect(() => {
     try {
-      // Add a listener for changes to the screen size
-      const mediaQuery = window.matchMedia("(max-width: 640px)");
-
-      // Set the initial value of the `isMobile` state variable
+      const mediaQuery = window.matchMedia("(max-width: 500px)");
       setIsMobile(mediaQuery.matches);
 
-      // Define a callback function to handle changes to the media query
       const handleMediaQueryChange = (event) => {
         try {
           setIsMobile(event.matches);
@@ -28,10 +24,7 @@ const ComputersCanvas = ({ motionRef }) => {
         }
       };
 
-      // Add the callback function as a listener for changes to the media query
       mediaQuery.addEventListener("change", handleMediaQueryChange);
-
-      // Remove the listener when the component is unmounted
       return () => {
         try {
           mediaQuery.removeEventListener("change", handleMediaQueryChange);
@@ -45,7 +38,6 @@ const ComputersCanvas = ({ motionRef }) => {
     }
   }, []);
 
-  // Error boundary fallback
   if (hasError) {
     console.error("Computers component encountered an error and is showing fallback UI");
   }
@@ -57,9 +49,9 @@ const ComputersCanvas = ({ motionRef }) => {
         frameloop="always"
         shadows
         dpr={[1, 2]}
-        camera={{ position: [0, 3, 31.24], fov: 25 }}
-        gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
-        style={{ background: "transparent", pointerEvents: "none" }}
+        camera={{ position: [24, 3, 20], fov: 25 }}
+        gl={{ powerPreference: "high-performance", antialias: false, alpha: true }}
+        style={{ background: "transparent" }}
         className="z-1"
         onError={(error) => {
           console.error("Canvas error:", error);
@@ -87,7 +79,13 @@ const ComputersCanvas = ({ motionRef }) => {
           }
         }}
       >
-        <ModelComputer isMobile={isMobile} motionRef={motionRef} />
+        <OrbitControls
+          autoRotate
+          enableZoom={false}
+          maxPolarAngle={Math.PI / 2}
+          minPolarAngle={Math.PI / 2}
+        />
+        <ModelComputer isMobile={isMobile} />
         <Preload all />
       </Canvas>
     </Suspense>

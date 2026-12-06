@@ -14,7 +14,6 @@ import LenisScroll from "@/lib/LenisScroll.js";
 import { ScrollBasedText } from "@/components/private/ScrollBasedText";
 import MaskedAbout from "@/components/MaskedAbout";
 import NavigationBar from "@/components/Navbar";
-import ScrollComputerStage from "@/components/ScrollComputerStage";
 
 export default function Home() {
   return (
@@ -22,18 +21,15 @@ export default function Home() {
       <NavigationBar />
       <LenisScroll />
       <ScrollIndicatior />
-      <ScrollComputerStage />
       <div className="overflow-x-hidden">
         <Header />
         <MaskedAbout />
-        <div className="relative z-30">
-          <IKnow />
-          <ScrollBasedText />
-          <WorkExperience />
-          <MyProjects />
-          <ContactMe />
-          <Footer />
-        </div>
+        <IKnow />
+        <ScrollBasedText />
+        <WorkExperience />
+        <MyProjects />
+        <ContactMe />
+        <Footer />
       </div>
     </>
   );

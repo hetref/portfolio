@@ -1,178 +1,285 @@
 "use client";
 
-import Image from "next/image";
+import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import useIsMobileStore from "@/stores/isMobileStore";
-import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight, Check } from "lucide-react";
+
+const PROJECT_SCOPES = [
+  "Web Application",
+  "AI & n8n Automation",
+  "Full-Stack SaaS",
+  "3D / Motion Site",
+  "Consulting",
+  "Other",
+];
+
+const robotoStyle = { fontFamily: "var(--font-roboto), sans-serif" };
 
 const ContactForm = () => {
+  const [selectedScopes, setSelectedScopes] = useState([]);
+  const [customScope, setCustomScope] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
-
   const [loading, setLoading] = useState(false);
+  const customInputRef = useRef(null);
 
-  const isMobile = useIsMobileStore((state) => state.isMobile);
+  const isOtherSelected = selectedScopes.includes("Other");
+
+  useEffect(() => {
+    if (isOtherSelected) {
+      const timer = setTimeout(() => customInputRef.current?.focus(), 120);
+      return () => clearTimeout(timer);
+    }
+  }, [isOtherSelected]);
+
+  const toggleScope = (scope) => {
+    setSelectedScopes((prev) =>
+      prev.includes(scope)
+        ? prev.filter((item) => item !== scope)
+        : [...prev, scope]
+    );
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setLoading(true);
 
-    const notification = toast.loading("Loading ....", {
+    if (!name.trim() || !phone.trim() || !email.trim()) {
+      toast.error("Please fill in your name, email, and phone number.", {
+        position: "bottom-right",
+      });
+      return;
+    }
+
+    setLoading(true);
+    const notification = toast.loading("Sending your brief...", {
       position: "bottom-right",
     });
 
-    if (name == "" || phone == "" || email == "") {
-      setLoading(false);
-      toast.error("Please enter all the fields.", {
-        id: notification,
-      });
-      // isMobile && alert("Please enter all the fields.");
-    } else {
+    const resolvedScopes = selectedScopes.map((scope) =>
+      scope === "Other" && customScope.trim()
+        ? `Other: ${customScope.trim()}`
+        : scope
+    );
+
+    const formattedMessage =
+      resolvedScopes.length > 0
+        ? `[Scope: ${resolvedScopes.join(", ")}]\n\n${message}`
+        : message;
+
+    try {
       const emailresponse = await fetch("/api/email", {
         method: "POST",
         body: JSON.stringify({
           u_name: name,
           u_email: email,
           u_phone: phone,
-          u_message: message,
+          u_message: formattedMessage,
         }),
       });
 
       if (emailresponse.status === 200) {
         toast.success(
-          "Thank you for contacting me! Will get back to you soon.",
-          {
-            id: notification,
-          }
+          "Thank you for reaching out! I'll get back to you soon.",
+          { id: notification }
         );
-        // isMobile &&
-        //   alert("Thank you for contacting me! Will get back to you soon.");
+        setSelectedScopes([]);
+        setCustomScope("");
+        setName("");
+        setEmail("");
+        setPhone("");
+        setMessage("");
       } else {
-        toast.error("Failed to contact, please try again later!", {
+        toast.error("Failed to send message. Please try again later.", {
           id: notification,
         });
-        // isMobile && alert("Failed to contact, please try again later!");
       }
-
-      setName("");
-      setEmail("");
-      setPhone("");
-      setMessage("");
+    } catch {
+      toast.error("Network error. Please try again later.", {
+        id: notification,
+      });
+    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form className="form">
-      <div className="flex-column">
-        <label>Name </label>
-      </div>
-      <div className="inputForm">
-        <svg
-          height="20"
-          viewBox="0 0 32 32"
-          width="20"
-          xmlns="http://www.w3.org/2000/svg"
+    <form onSubmit={handleSubmit} className="w-full flex flex-col gap-8">
+      {/* 00: Interactive Project Scope Chips */}
+      <div>
+        <span
+          style={robotoStyle}
+          className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-400 mb-3"
         >
-          <g id="Layer_3" data-name="Layer 3">
-            <path d="m30.853 13.87a15 15 0 0 0 -29.729 4.082 15.1 15.1 0 0 0 12.876 12.918 15.6 15.6 0 0 0 2.016.13 14.85 14.85 0 0 0 7.715-2.145 1 1 0 1 0 -1.031-1.711 13.007 13.007 0 1 1 5.458-6.529 2.149 2.149 0 0 1 -4.158-.759v-10.856a1 1 0 0 0 -2 0v1.726a8 8 0 1 0 .2 10.325 4.135 4.135 0 0 0 7.83.274 15.2 15.2 0 0 0 .823-7.455zm-14.853 8.13a6 6 0 1 1 6-6 6.006 6.006 0 0 1 -6 6z"></path>
-          </g>
-        </svg>
+          00 / What are we building?
+        </span>
+        <div className="flex flex-wrap gap-2">
+          {PROJECT_SCOPES.map((scope) => {
+            const active = selectedScopes.includes(scope);
+            return (
+              <button
+                key={scope}
+                type="button"
+                onClick={() => toggleScope(scope)}
+                aria-pressed={active}
+                style={robotoStyle}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium border transition-all duration-200 cursor-pointer ${
+                  active
+                    ? "bg-white text-black border-white shadow-xs"
+                    : "bg-white/[0.03] text-neutral-300 border-white/15 hover:border-white/40 hover:text-white"
+                }`}
+              >
+                {active && <Check className="w-3.5 h-3.5" />}
+                <span style={robotoStyle}>{scope}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <AnimatePresence>
+          {isOtherSelected && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -6 }}
+              animate={{ opacity: 1, height: "auto", y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              className="overflow-hidden"
+            >
+              <div className="mt-4 border-b border-white/25 focus-within:border-white transition-colors duration-200 pb-2">
+                <input
+                  ref={customInputRef}
+                  value={customScope}
+                  onChange={(e) => setCustomScope(e.target.value)}
+                  type="text"
+                  placeholder="Specify your project type (e.g. Mobile App, Chrome Extension)..."
+                  name="customScope"
+                  style={robotoStyle}
+                  className="w-full bg-transparent text-sm sm:text-base text-white placeholder:text-neutral-500 focus:outline-none py-1"
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* 01: Name */}
+      <div className="group flex flex-col gap-1.5 border-b border-white/15 focus-within:border-white transition-colors duration-200 pb-2.5">
+        <label
+          htmlFor="contact-name"
+          style={robotoStyle}
+          className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-400 group-focus-within:text-white transition-colors"
+        >
+          01 / Your Name
+        </label>
         <input
+          id="contact-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           type="text"
-          className="input"
-          placeholder="Enter your Name"
+          placeholder="John Carter"
           name="name"
+          style={robotoStyle}
+          className="w-full bg-transparent text-base sm:text-lg text-white placeholder:text-neutral-600 focus:outline-none py-1"
         />
       </div>
 
-      <div className="flex-column">
-        <label>Email </label>
-      </div>
-      <div className="inputForm">
-        <svg
-          height="20"
-          viewBox="0 0 32 32"
-          width="20"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <g id="Layer_3" data-name="Layer 3">
-            <path d="m30.853 13.87a15 15 0 0 0 -29.729 4.082 15.1 15.1 0 0 0 12.876 12.918 15.6 15.6 0 0 0 2.016.13 14.85 14.85 0 0 0 7.715-2.145 1 1 0 1 0 -1.031-1.711 13.007 13.007 0 1 1 5.458-6.529 2.149 2.149 0 0 1 -4.158-.759v-10.856a1 1 0 0 0 -2 0v1.726a8 8 0 1 0 .2 10.325 4.135 4.135 0 0 0 7.83.274 15.2 15.2 0 0 0 .823-7.455zm-14.853 8.13a6 6 0 1 1 6-6 6.006 6.006 0 0 1 -6 6z"></path>
-          </g>
-        </svg>
-        <input
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          type="email"
-          className="input"
-          placeholder="Enter your Email"
-          name="email"
-        />
-      </div>
-      <div className="flex-column">
-        <label>Phone </label>
-      </div>
-      <div className="inputForm">
-        <svg
-          height="20"
-          viewBox="0 0 32 32"
-          width="20"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <g id="Layer_3" data-name="Layer 3">
-            <path d="m30.853 13.87a15 15 0 0 0 -29.729 4.082 15.1 15.1 0 0 0 12.876 12.918 15.6 15.6 0 0 0 2.016.13 14.85 14.85 0 0 0 7.715-2.145 1 1 0 1 0 -1.031-1.711 13.007 13.007 0 1 1 5.458-6.529 2.149 2.149 0 0 1 -4.158-.759v-10.856a1 1 0 0 0 -2 0v1.726a8 8 0 1 0 .2 10.325 4.135 4.135 0 0 0 7.83.274 15.2 15.2 0 0 0 .823-7.455zm-14.853 8.13a6 6 0 1 1 6-6 6.006 6.006 0 0 1 -6 6z"></path>
-          </g>
-        </svg>
-        <input
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          type="tel"
-          className="input"
-          placeholder="Enter your Phone"
-          name="phone"
-        />
+      {/* 02 & 03: Email + Phone Split */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+        <div className="group flex flex-col gap-1.5 border-b border-white/15 focus-within:border-white transition-colors duration-200 pb-2.5">
+          <label
+            htmlFor="contact-email"
+            style={robotoStyle}
+            className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-400 group-focus-within:text-white transition-colors"
+          >
+            02 / Email Address
+          </label>
+          <input
+            id="contact-email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            type="email"
+            placeholder="you@company.com"
+            name="email"
+            style={robotoStyle}
+            className="w-full bg-transparent text-base sm:text-lg text-white placeholder:text-neutral-600 focus:outline-none py-1"
+          />
+        </div>
+
+        <div className="group flex flex-col gap-1.5 border-b border-white/15 focus-within:border-white transition-colors duration-200 pb-2.5">
+          <label
+            htmlFor="contact-phone"
+            style={robotoStyle}
+            className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-400 group-focus-within:text-white transition-colors"
+          >
+            03 / Phone Number
+          </label>
+          <input
+            id="contact-phone"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            type="tel"
+            placeholder="+91 98765 43210"
+            name="phone"
+            style={robotoStyle}
+            className="w-full bg-transparent text-base sm:text-lg text-white placeholder:text-neutral-600 focus:outline-none py-1"
+          />
+        </div>
       </div>
 
-      <div className="flex-column">
-        <label>Message </label>
-      </div>
-      <div className="textareaIputForm">
-        <svg
-          height="20"
-          viewBox="0 0 32 32"
-          width="20"
-          xmlns="http://www.w3.org/2000/svg"
+      {/* 04: Message */}
+      <div className="group flex flex-col gap-1.5 border-b border-white/15 focus-within:border-white transition-colors duration-200 pb-2.5">
+        <label
+          htmlFor="contact-message"
+          style={robotoStyle}
+          className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-400 group-focus-within:text-white transition-colors"
         >
-          <g id="Layer_3" data-name="Layer 3">
-            <path d="m30.853 13.87a15 15 0 0 0 -29.729 4.082 15.1 15.1 0 0 0 12.876 12.918 15.6 15.6 0 0 0 2.016.13 14.85 14.85 0 0 0 7.715-2.145 1 1 0 1 0 -1.031-1.711 13.007 13.007 0 1 1 5.458-6.529 2.149 2.149 0 0 1 -4.158-.759v-10.856a1 1 0 0 0 -2 0v1.726a8 8 0 1 0 .2 10.325 4.135 4.135 0 0 0 7.83.274 15.2 15.2 0 0 0 .823-7.455zm-14.853 8.13a6 6 0 1 1 6-6 6.006 6.006 0 0 1 -6 6z"></path>
-          </g>
-        </svg>
+          04 / Project Brief
+        </label>
         <textarea
+          id="contact-message"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          type="text"
-          className="input"
-          placeholder="Enter your Message"
+          rows={3}
+          placeholder="Share your idea, timeline, or goals..."
           name="message"
+          style={robotoStyle}
+          className="w-full bg-transparent text-base sm:text-lg text-white placeholder:text-neutral-600 focus:outline-none resize-none leading-relaxed py-1"
         />
       </div>
 
-      <button
-        className="button-submit"
-        disabled={loading}
-        type="submit"
-        onClick={handleSubmit}
-      >
-        {loading ? (
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-r-2 border-l-2 border-white"></div>
-        ) : (
-          "Send"
-        )}
-      </button>
+      {/* Action Row */}
+      <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <button
+          type="submit"
+          disabled={loading}
+          style={robotoStyle}
+          className="group inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full bg-white text-black hover:bg-neutral-200 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed font-semibold text-sm transition-all duration-200 cursor-pointer"
+        >
+          {loading ? (
+            <span className="w-5 h-5 rounded-full border-2 border-black/25 border-t-black animate-spin" />
+          ) : (
+            <>
+              <span>Send Inquiry</span>
+              <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </>
+          )}
+        </button>
+
+        <p
+          style={robotoStyle}
+          className="text-xs text-neutral-400"
+        >
+          Prefer direct mail?{" "}
+          <a
+            href="mailto:contact@aryanshinde.in"
+            className="text-white underline underline-offset-4 decoration-white/30 hover:decoration-white transition-colors"
+          >
+            contact@aryanshinde.in
+          </a>
+        </p>
+      </div>
     </form>
   );
 };

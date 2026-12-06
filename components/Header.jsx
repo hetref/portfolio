@@ -6,7 +6,17 @@ import { SiLeetcode, SiN8N } from "react-icons/si";
 import { motion } from "framer-motion";
 import ScrollToPlugin from "gsap/dist/ScrollToPlugin";
 import { gsap } from "gsap";
+import dynamic from "next/dynamic";
 import { MorphingText } from "@/components/magicui/morphing-text";
+
+const ComputersCanvas = dynamic(() => import("./Computers"), {
+  ssr: true,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center">
+      <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white/40"></div>
+    </div>
+  ),
+});
 
 const Header = () => {
   gsap.registerPlugin(ScrollToPlugin);
@@ -19,11 +29,12 @@ const Header = () => {
   };
 
   return (
-    <header id="header" className="text-[#f4f8fb] flex justify-center w-full items-center relative h-[100svh]">
-      {/* Dark Hero background sits at z-0 behind the z-10 3D Computer stage */}
-      <div className="header_wrapper absolute inset-0 z-0 pointer-events-none" />
+    <header id="header" className="header_wrapper flex justify-center w-full items-center relative h-[100svh]">
       <div className="header_main_wrapper max-w-7xl w-full h-full">
-        <div className="header_textuals_wrapper z-20 h-full absolute w-[100vw] top-0 left-0 flex items-center justify-center">
+        <div className="header_model h-full">
+          <ComputersCanvas />
+        </div>
+        <div className="header_textuals_wrapper h-full absolute w-[100vw] top-0 left-0 flex items-center justify-center">
           <div className="header_textual h-full max-w-7xl flex flex-col justify-center pr-[4%] lg:pr-[10%] pl-[4%] lg:pl-[5%]">
             <div className="header_text flex flex-col justify-center">
               <h2 className="header-h">Hii ! 👋</h2>
@@ -32,7 +43,7 @@ const Header = () => {
               </h2>
               <div className="flex justify-start items-start gap-4 header-h">
                 THE
-              <MorphingText texts={["AUTOMATER", "DEVELOPER", "FREELANCER", "DESIGNER"]} />
+              <MorphingText texts={["ENTREPRENEUR", "AUTOMATER", "DEVELOPER", "FREELANCER", "DESIGNER"]} />
               </div>
             </div>
             <div className="header_social flex">

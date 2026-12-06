@@ -6,7 +6,6 @@ import ScrollTrigger from "gsap/dist/ScrollTrigger";
 
 export default function MaskedAbout() {
   const container = useRef(null);
-  const stickyStage = useRef(null);
   const stickyMask = useRef(null);
   const backdropOverlay = useRef(null);
   const contentDiv = useRef(null);
@@ -19,15 +18,22 @@ export default function MaskedAbout() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    const stageEl = stickyStage.current;
     const maskEl = stickyMask.current;
     const containerEl = container.current;
-    if (!stageEl || !maskEl || !containerEl) return;
+    if (!maskEl || !containerEl) return;
 
     const applyMaskSize = (size) => {
-      const value = `${size}%`;
-      maskEl.style.maskSize = value;
-      maskEl.style.webkitMaskSize = value;
+      const sizeVal = `${size}%`;
+      // Smoothly shift the T-stem anchor from 59.88vw (centered wordmark) to 50vw (symmetric zoom)
+      const shiftProgress = Math.max(0, Math.min(1, (size - 80) / 720));
+      const targetScreenX = 59.88 - (59.88 - 50) * shiftProgress;
+      const offsetLeftVw = targetScreenX - 0.5988 * size;
+      const posVal = `${offsetLeftVw}vw center`;
+
+      maskEl.style.maskSize = sizeVal;
+      maskEl.style.webkitMaskSize = sizeVal;
+      maskEl.style.maskPosition = posVal;
+      maskEl.style.webkitMaskPosition = posVal;
     };
 
     const ctx = gsap.context(() => {
@@ -41,7 +47,6 @@ export default function MaskedAbout() {
 
       const maskState = { size: 80 };
       applyMaskSize(80);
-      stageEl.style.filter = "";
 
       gsap.set(contentDiv.current, { opacity: 1 });
       gsap.set(paragraphs, { opacity: 0, y: 28 });
@@ -55,14 +60,10 @@ export default function MaskedAbout() {
           start: "top top",
           end: "bottom bottom",
           scrub: 0.6,
-          pin: stageEl,
+          pin: maskEl,
           pinSpacing: false,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            // Drop the white border filter once the zoomed mask fills the entire viewport
-            stageEl.style.filter = self.progress >= 0.52 ? "none" : "";
-          },
         },
       });
 
@@ -125,8 +126,7 @@ export default function MaskedAbout() {
     <div className="masked-about" id="aboutme">
       <main className="maskmain">
         <div ref={container} className="maskcontainer">
-          <div ref={stickyStage} className="stickyStage">
-            <div ref={stickyMask} className="stickyMask relative">
+          <div ref={stickyMask} className="stickyMask relative">
             <video
               src="/assets/about-video.mp4"
               autoPlay
@@ -169,7 +169,6 @@ export default function MaskedAbout() {
                   contact@aryanshinde.in
                 </a>
               </p>
-            </div>
             </div>
           </div>
         </div>
