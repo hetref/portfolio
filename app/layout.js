@@ -2,7 +2,6 @@ import { Inter, Roboto } from "next/font/google";
 import "./globals.css";
 import GoogleAnalytics from "@/lib/GoogleAnalytics";
 import Preloader from "@/components/Preloader";
-import AppContentGate from "@/components/AppContentGate";
 
 // Optimize font loading by only loading the weights we need
 const inter = Inter({
@@ -61,12 +60,13 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link rel="preconnect" href="https://hetref.github.io" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://hetref.github.io" />
+        <link rel="dns-prefetch" href="https://api.microlink.io" />
       </head>
       <body className={`${inter.className} ${roboto.variable}`}>
         <Preloader />
-        <AppContentGate>
-          {children}
-        </AppContentGate>
+        {children}
         {process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS ? (
           <GoogleAnalytics ga_id={process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS} />
         ) : null}

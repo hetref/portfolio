@@ -10,12 +10,8 @@ import dynamic from "next/dynamic";
 import { MorphingText } from "@/components/magicui/morphing-text";
 
 const ComputersCanvas = dynamic(() => import("./Computers"), {
-  ssr: true,
-  loading: () => (
-    <div className="w-full h-full flex items-center justify-center">
-      <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white/40"></div>
-    </div>
-  ),
+  ssr: false,
+  loading: () => null,
 });
 
 const Header = () => {

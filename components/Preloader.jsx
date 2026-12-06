@@ -1,78 +1,150 @@
 "use client";
 
-import { Html, useProgress } from "@react-three/drei";
-import useLoaderStore from "@/stores/loader";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+
+const MAX_WAIT_MS = 1200;
+const FONT_TIMEOUT_MS = 850;
 
 const Preloader = () => {
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const { progress, active } = useProgress();
-  const [loading, setIsLoading, setLoadingState] = useLoaderStore((state) => [
-    state.loading,
-    state.setIsLoading,
-    state.setLoadingState,
-  ]);
+  const [progress, setProgress] = useState(8);
+  const [isReady, setIsReady] = useState(false);
+  const [isRemoved, setIsRemoved] = useState(false);
 
   useEffect(() => {
-    // Only control loading on the homepage
     if (!isHome) {
-      setLoadingState(false);
+      try {
+        document.documentElement.style.overflow = "";
+      } catch {}
+      setProgress(100);
+      setIsReady(true);
+      setIsRemoved(true);
       return;
     }
 
-    // let alreadyLoaded = false;
-    // try {
-    //   alreadyLoaded = sessionStorage.getItem("models_loaded") === "true";
-    // } catch {}
+    let cancelled = false;
+    let rafId = 0;
+    let fadeTimer;
+    let removeTimer;
+    let targetProgress = 18;
+    let currentProgress = 8;
 
-    // if (alreadyLoaded) {
-    //   setLoadingState(false);
-    //   try {
-    //     document.documentElement.style.overflow = "";
-    //   } catch {}
-    //   return;
-    // }
+    try {
+      document.documentElement.style.overflow = "hidden";
+    } catch {}
 
-    const pct = Number.isFinite(progress) ? Math.floor(progress) : 0;
-    setIsLoading(pct);
-    const stillLoading = !(progress >= 100);
-    setLoadingState(stillLoading);
+    const tick = () => {
+      if (cancelled) return;
+      currentProgress += (targetProgress - currentProgress) * 0.18;
+      if (targetProgress === 100 && currentProgress > 99.4) {
+        currentProgress = 100;
+      }
+      setProgress(currentProgress);
 
-    if (stillLoading) {
-      try {
-        document.documentElement.style.overflow = "hidden";
-      } catch {}
-    } else {
+      if (currentProgress < 100 || targetProgress < 100) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        fadeTimer = setTimeout(() => {
+          if (cancelled) return;
+          setIsReady(true);
+          try {
+            document.documentElement.style.overflow = "";
+          } catch {}
+          removeTimer = setTimeout(() => {
+            if (!cancelled) setIsRemoved(true);
+          }, 360);
+        }, 90);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    const complete = () => {
+      targetProgress = 100;
+    };
+
+    const waitForDom = new Promise((resolve) => {
+      if (
+        document.readyState === "interactive" ||
+        document.readyState === "complete"
+      ) {
+        targetProgress = Math.max(targetProgress, 48);
+        resolve();
+      } else {
+        window.addEventListener(
+          "DOMContentLoaded",
+          () => {
+            targetProgress = Math.max(targetProgress, 48);
+            resolve();
+          },
+          { once: true }
+        );
+      }
+    });
+
+    const waitForFonts = document.fonts?.ready
+      ? Promise.race([
+          document.fonts.ready,
+          new Promise((resolve) => setTimeout(resolve, FONT_TIMEOUT_MS)),
+        ]).then(() => {
+          targetProgress = Math.max(targetProgress, 82);
+        })
+      : Promise.resolve().then(() => {
+          targetProgress = Math.max(targetProgress, 82);
+        });
+
+    const waitForFrames = new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+
+    const hardCapTimer = setTimeout(complete, MAX_WAIT_MS);
+
+    Promise.all([waitForDom, waitForFonts, waitForFrames]).then(complete);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      clearTimeout(hardCapTimer);
+      if (fadeTimer) clearTimeout(fadeTimer);
+      if (removeTimer) clearTimeout(removeTimer);
       try {
         document.documentElement.style.overflow = "";
-        // localStorage.setItem("models_loaded", "true");
       } catch {}
-    }
-  }, [isHome, progress, setIsLoading, setLoadingState]);
+    };
+  }, [isHome]);
 
-  // Only render overlay on homepage and if models not yet loaded
-  if (!isHome) return null;
+  if (!isHome || isRemoved) return null;
 
-  // let alreadyLoaded = false;
-  // try {
-  //   alreadyLoaded = typeof window !== "undefined" && sessionStorage.getItem("models_loaded") === "true";
-  // } catch {}
-  // if (alreadyLoaded) return null;
+  const clipRight = Math.max(0, 100 - progress);
 
-  // Overlay that sits above the app until loading completes
   return (
     <div
-      aria-hidden={progress >= 100 ? "true" : "false"}
-      className="fixed top-0 left-0 w-[100vw] h-[100vh] bg-[#000000] text-[#f4f8fb] flex items-center justify-center z-[9999]"
-      style={{ opacity: progress >= 100 ? 0 : 1, pointerEvents: progress >= 100 ? "none" : "auto", transition: "opacity 400ms ease" }}
+      aria-hidden={isReady ? "true" : "false"}
+      className="fixed inset-0 w-screen h-[100svh] bg-[#151515] flex items-center justify-center z-[9999] px-6 select-none transition-opacity duration-300 ease-out"
+      style={{
+        opacity: isReady ? 0 : 1,
+        pointerEvents: isReady ? "none" : "auto",
+      }}
     >
-      <div className="flex flex-col items-center justify-center gap-6">
-        <div className="w-20 h-20 rounded-full border-4 border-white/20 border-t-white animate-spin" />
-        <div className="text-xl font-semibold tracking-wide">
-          {Math.floor(progress)}%
-        </div>
+      <div className="relative inline-block">
+        {/* Low-opacity base wordmark */}
+        <span className="block text-2xl sm:text-4xl md:text-5xl tracking-[0.18em] uppercase text-white/15 whitespace-nowrap">
+          Aryan Shinde
+        </span>
+
+        {/* Crisp left-to-right filled wordmark */}
+        <span
+          aria-hidden="true"
+          className="block absolute inset-0 text-2xl sm:text-4xl md:text-5xl tracking-[0.18em] uppercase text-white whitespace-nowrap"
+          style={{
+            clipPath: `inset(0 ${clipRight}% 0 0)`,
+            WebkitClipPath: `inset(0 ${clipRight}% 0 0)`,
+          }}
+        >
+          Aryan Shinde
+        </span>
       </div>
     </div>
   );

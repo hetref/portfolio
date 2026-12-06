@@ -134,7 +134,7 @@ export default function MaskedAbout() {
               muted
               playsInline
               draggable={false}
-              preload="auto"
+              preload="metadata"
               poster="/assets/about-bg.png"
               className="absolute inset-0 w-full h-full object-cover"
             />

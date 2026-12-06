@@ -242,8 +242,10 @@ export const NavbarLogo = () => {
       <Image
         src="/profile-white.png"
         alt="Logo"
-        width={500}
-        height={500}
+        width={112}
+        height={112}
+        sizes="112px"
+        priority
         className="w-28 h-28"
       />
       {/* <span className="font-medium text-black">Startup</span> */}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
@@ -9,15 +9,34 @@ import ContactForm from "./privateClientComponents/ContactForm";
 
 const EarthCanvas = dynamic(() => import("./Earth"), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full flex items-center justify-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-2 border-white/15 border-t-white" />
-    </div>
-  ),
+  loading: () => null,
 });
 
 const ContactMe = () => {
   const sectionRef = useRef(null);
+  const [shouldLoadGlobe, setShouldLoadGlobe] = useState(false);
+
+  // Defer downloading the Earth GLTF model until the user approaches Contact Me
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldLoadGlobe(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoadGlobe(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "700px 0px" }
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -133,7 +152,7 @@ const ContactMe = () => {
                 className="pointer-events-none absolute w-[320px] h-[320px] sm:w-[400px] sm:h-[400px] rounded-full border border-dashed border-white/[0.05]"
               />
               <div className="relative z-10 w-full h-full">
-                <EarthCanvas />
+                {shouldLoadGlobe ? <EarthCanvas /> : null}
               </div>
             </div>
 
