@@ -2,22 +2,19 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Preload } from "@react-three/drei";
+import { Preload } from "@react-three/drei";
 import ModelLoader from "./ModelLoader";
 import ModelComputer from "./ModelComputer";
 
-const ComputersCanvas = () => {
+const ComputersCanvas = ({ motionRef }) => {
   const [isMobile, setIsMobile] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
 
   useEffect(() => {
     try {
-      setMounted(true);
-      
       // Add a listener for changes to the screen size
-      const mediaQuery = window.matchMedia("(max-width: 500px)");
+      const mediaQuery = window.matchMedia("(max-width: 640px)");
 
       // Set the initial value of the `isMobile` state variable
       setIsMobile(mediaQuery.matches);
@@ -47,7 +44,7 @@ const ComputersCanvas = () => {
       setHasError(true);
     }
   }, []);
-  
+
   // Error boundary fallback
   if (hasError) {
     console.error("Computers component encountered an error and is showing fallback UI");
@@ -60,17 +57,16 @@ const ComputersCanvas = () => {
         frameloop="always"
         shadows
         dpr={[1, 2]}
-        camera={{ position: [24, 3, 20], fov: 25 }}
-        gl={{ powerPreference: "high-performance", antialias: false, alpha: true }}
-        style={{ background: "transparent" }}
+        camera={{ position: [0, 3, 31.24], fov: 25 }}
+        gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
+        style={{ background: "transparent", pointerEvents: "none" }}
         className="z-1"
         onError={(error) => {
           console.error("Canvas error:", error);
           setHasError(true);
         }}
-        onCreated={({ gl, scene, camera }) => {
+        onCreated={({ gl }) => {
           try {
-            console.log("Canvas created successfully");
             const canvas = gl.domElement;
             try { gl.setClearColor(0x000000, 0); } catch {}
             const handleLost = (event) => {
@@ -91,13 +87,7 @@ const ComputersCanvas = () => {
           }
         }}
       >
-        <OrbitControls
-          autoRotate
-          enableZoom={false}
-          maxPolarAngle={Math.PI / 2}
-          minPolarAngle={Math.PI / 2}
-        />
-        <ModelComputer isMobile={isMobile} />
+        <ModelComputer isMobile={isMobile} motionRef={motionRef} />
         <Preload all />
       </Canvas>
     </Suspense>

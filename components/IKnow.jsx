@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useState, useId } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useState, useId, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useSpring,
+} from "framer-motion";
 import { allSkillsList } from "@/constants";
 import {
   SiHtml5,
@@ -66,8 +72,73 @@ const iconMap = {
   FaBolt: FaBolt,
 };
 
+// Floating custom cursor that smoothly morphs into the hovered tech stack's logo
+const TechCursor = ({ activeSkill, cursorX, cursorY }) => {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
+  const IconComponent = activeSkill ? iconMap[activeSkill.icon] || Code2 : null;
+  const brandColor =
+    activeSkill?.color === "#000000" ? "#111827" : activeSkill?.color || "#111827";
+
+  return createPortal(
+    <AnimatePresence>
+      {activeSkill && IconComponent && (
+        <motion.div
+          key="tech-cursor-shell"
+          style={{
+            x: cursorX,
+            y: cursorY,
+            marginLeft: -24,
+            marginTop: -24,
+          }}
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.4, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 450, damping: 28 }}
+          className="pointer-events-none fixed top-0 left-0 z-[9999]"
+        >
+          <div
+            className="w-12 h-12 rounded-2xl bg-white/95 backdrop-blur-md border-2 flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.18)] overflow-hidden"
+            style={{
+              borderColor: `${brandColor}55`,
+            }}
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={activeSkill.name}
+                initial={{ scale: 0.45, opacity: 0, rotate: -14 }}
+                animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                exit={{ scale: 0.45, opacity: 0, rotate: 14 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+                className="flex items-center justify-center text-2xl"
+                style={{ color: brandColor }}
+              >
+                <IconComponent />
+              </motion.span>
+            </AnimatePresence>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
+};
+
 // Individual Skill Card Component with Spotlight effect
-const SkillCard = ({ item, index, viewMode }) => {
+const SkillCard = ({
+  item,
+  index,
+  viewMode,
+  isFinePointer,
+  onSkillEnter,
+  onSkillLeave,
+}) => {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
 
@@ -94,6 +165,8 @@ const SkillCard = ({ item, index, viewMode }) => {
     }
   };
 
+  const cursorClass = isFinePointer ? "cursor-none" : "cursor-default";
+
   if (viewMode === "list") {
     return (
       <motion.div
@@ -101,7 +174,9 @@ const SkillCard = ({ item, index, viewMode }) => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, delay: Math.min(index * 0.015, 0.25) }}
         whileHover={{ y: -2 }}
-        className="group relative flex items-center justify-between p-3.5 sm:p-4 rounded-xl bg-white border-2 border-black/15 hover:border-black transition-all duration-200 shadow-xs hover:shadow-md cursor-default overflow-hidden"
+        onPointerEnter={(e) => onSkillEnter(item, e)}
+        onPointerLeave={onSkillLeave}
+        className={`group relative flex items-center justify-between p-3.5 sm:p-4 rounded-xl bg-white border-2 border-black/15 hover:border-black transition-all duration-200 shadow-xs hover:shadow-md ${cursorClass} overflow-hidden`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
@@ -148,7 +223,9 @@ const SkillCard = ({ item, index, viewMode }) => {
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="group relative flex flex-col justify-between p-5 sm:p-6 rounded-2xl bg-white border-2 border-black/15 hover:border-black transition-all duration-200 shadow-xs hover:shadow-lg overflow-hidden cursor-default"
+      onPointerEnter={(e) => onSkillEnter(item, e)}
+      onPointerLeave={onSkillLeave}
+      className={`group relative flex flex-col justify-between p-5 sm:p-6 rounded-2xl bg-white border-2 border-black/15 hover:border-black transition-all duration-200 shadow-xs hover:shadow-lg overflow-hidden ${cursorClass}`}
     >
       {/* Interactive Radial Spotlight */}
       <div
@@ -227,7 +304,69 @@ const SkillCard = ({ item, index, viewMode }) => {
 
 const IKnow = () => {
   const [viewMode, setViewMode] = useState("list"); // 'list' | 'grid'
+  const [hoveredSkill, setHoveredSkill] = useState(null);
+  const [isFinePointer, setIsFinePointer] = useState(false);
+  const leaveTimerRef = useRef(null);
   const viewTabId = useId();
+
+  const rawX = useMotionValue(-100);
+  const rawY = useMotionValue(-100);
+  const cursorX = useSpring(rawX, { stiffness: 750, damping: 42, mass: 0.3 });
+  const cursorY = useSpring(rawY, { stiffness: 750, damping: 42, mass: 0.3 });
+
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    setIsFinePointer(mq.matches);
+    const onChange = (e) => {
+      setIsFinePointer(e.matches);
+      if (!e.matches) setHoveredSkill(null);
+    };
+    mq.addEventListener("change", onChange);
+    return () => {
+      mq.removeEventListener("change", onChange);
+      if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    };
+  }, []);
+
+  const handleSkillEnter = (skill, e) => {
+    if (!isFinePointer) return;
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    if (e) {
+      if (!hoveredSkill) {
+        // Snap immediately on first entry so cursor never flies in from offscreen
+        rawX.jump(e.clientX);
+        rawY.jump(e.clientY);
+        cursorX.jump(e.clientX);
+        cursorY.jump(e.clientY);
+      } else {
+        rawX.set(e.clientX);
+        rawY.set(e.clientY);
+      }
+    }
+    setHoveredSkill(skill);
+  };
+
+  const handleSkillLeave = () => {
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    // Tiny grace window avoids flicker when gliding across the grid gap between cards
+    leaveTimerRef.current = setTimeout(() => {
+      setHoveredSkill(null);
+    }, 55);
+  };
+
+  const handleGridPointerMove = (e) => {
+    if (!isFinePointer || !hoveredSkill) return;
+    rawX.set(e.clientX);
+    rawY.set(e.clientY);
+  };
+
+  const handleGridPointerLeave = () => {
+    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
+    setHoveredSkill(null);
+  };
 
   // Skill statistics
   const stats = [
@@ -318,7 +457,10 @@ const IKnow = () => {
                 <button
                   key={option.id}
                   type="button"
-                  onClick={() => setViewMode(option.id)}
+                  onClick={() => {
+                    setHoveredSkill(null);
+                    setViewMode(option.id);
+                  }}
                   aria-pressed={isActive}
                   className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors duration-200 cursor-pointer ${
                     isActive
@@ -344,7 +486,11 @@ const IKnow = () => {
         </div>
 
         {/* Skills Display */}
-        <div className="w-full">
+        <div
+          className={`w-full ${isFinePointer && hoveredSkill ? "cursor-none" : ""}`}
+          onPointerMove={handleGridPointerMove}
+          onPointerLeave={handleGridPointerLeave}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={viewMode}
@@ -364,12 +510,23 @@ const IKnow = () => {
                   item={skill}
                   index={index}
                   viewMode={viewMode}
+                  isFinePointer={isFinePointer}
+                  onSkillEnter={handleSkillEnter}
+                  onSkillLeave={handleSkillLeave}
                 />
               ))}
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
+
+      {isFinePointer && (
+        <TechCursor
+          activeSkill={hoveredSkill}
+          cursorX={cursorX}
+          cursorY={cursorY}
+        />
+      )}
     </section>
   );
 };

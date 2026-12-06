@@ -138,6 +138,7 @@ body {
         }
 
         .myprojects_card_body {
+          width: 100%;
           height: 100%;
           display: flex;
           flex-direction: column;
@@ -390,6 +391,21 @@ body {
     width: 100%;
   }
 
+  .stickyStage {
+    position: relative;
+    height: 100vh;
+    width: 100%;
+    z-index: 20;
+    filter: drop-shadow(2.5px 0 0 #ffffff)
+      drop-shadow(-2.5px 0 0 #ffffff)
+      drop-shadow(0 2.5px 0 #ffffff)
+      drop-shadow(0 -2.5px 0 #ffffff)
+      drop-shadow(1.8px 1.8px 0 #ffffff)
+      drop-shadow(-1.8px 1.8px 0 #ffffff)
+      drop-shadow(1.8px -1.8px 0 #ffffff)
+      drop-shadow(-1.8px -1.8px 0 #ffffff);
+  }
+
   .stickyMask {
     position: relative;
     height: 100vh;
@@ -406,6 +422,5 @@ body {
     -webkit-mask-position: 59.88% center;
     mask-size: 80%;
     -webkit-mask-size: 80%;
-    z-index: 1;
   }
 }

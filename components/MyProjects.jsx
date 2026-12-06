@@ -6,6 +6,7 @@ import React, { useCallback } from "react";
 import { FaExternalLinkAlt } from "react-icons/fa";
 import { LinkPreview } from "./ui/link-preview";
 import { projects } from "@/constants";
+import ProjectLikeButton from "./privateClientComponents/ProjectLikeButton";
 
 const MyProjects = () => {
   const goToLink = useCallback((url) => {
@@ -51,9 +52,12 @@ const MyProjects = () => {
                     <div className="myprojects_card_title">
                       <h1>{item.name}</h1>
 
-                      <LinkPreview url={item.url} className="font-bold">
-                        <FaExternalLinkAlt className="myprojects_card_icon" />
-                      </LinkPreview>
+                      <div className="flex items-center gap-3">
+                        <ProjectLikeButton projectName={item.name} />
+                        <LinkPreview url={item.url} className="font-bold">
+                          <FaExternalLinkAlt className="myprojects_card_icon" />
+                        </LinkPreview>
+                      </div>
                     </div>
                     <p>{item.description}</p>
                   </div>
