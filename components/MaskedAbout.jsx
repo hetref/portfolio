@@ -139,25 +139,27 @@ export default function MaskedAbout() {
               className="z-10 absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] flex w-full md:w-[80%] lg:w-[70%] gap-[10px] md:gap-[20px] items-center flex-col font-roboto px-4 md:px-0 text-white"
             >
               <p ref={paragraph1} className="w-full text-lg md:text-xl lg:text-2xl font-roboto">
-                I&quot;m a <span className="font-orisis">second-year</span> undergraduate student in <span className="font-orisis">Information Technology</span> at <span className="font-orisis">M.G.M College of Engineering</span>, specializing in web
-                development with modern technologies like Next.js, GraphQL, and
-                more.
+                I&apos;m a <span className="font-orisis">Full-Stack Developer</span> &amp; <span className="font-orisis">IT undergrad</span> at <span className="font-orisis">M.G.M College of Engineering</span>, shipping production web work since <span className="font-orisis">2020</span>.
               </p>
               <p ref={paragraph2} className="w-full text-lg md:text-xl lg:text-2xl font-roboto">
-                Beyond coding, I&quot;m passionate about <span className="font-orisis">building meaningful</span> digital experiences, <span className="font-orisis">solving real-world problems</span>, and constantly
-                learning new tools and technologies. I thrive in collaborative
-                environments and bring <span className="font-orisis">strong leadership skills</span> to every project
-                I&quot;m part of.
+                From <span className="font-orisis">Next.js</span> applications to <span className="font-orisis">n8n AI automations</span>, I build scalable systems that save hours and move businesses faster.
               </p>
               <p ref={paragraph3} className="w-full text-lg md:text-xl lg:text-2xl font-roboto">
-                When I&quot;m not coding, you&quot;ll often find me on the <span className="font-orisis">football field</span> or <span className="font-orisis">exploring creative ideas</span> that blend technology
-                with everyday life.
+                Along the way: published <span className="font-orisis">n8n Creator</span>, <span className="font-orisis">50+ automations</span> delivered for real clients, and <span className="font-orisis">260+ learners</span> mentored through hands-on workshops.
               </p>
-              <p ref={paragraph4} className="w-full text-lg md:text-xl lg:text-2xl">
-                Let&quot;s collaborate and bring ideas to life!
+              <p ref={paragraph4} className="w-full text-lg md:text-xl lg:text-2xl font-roboto">
+                Off the keyboard, you&apos;ll find me on the <span className="font-orisis">football field</span> or refining the next big build.
               </p>
               <p ref={paragraph5} className="w-full text-xl md:text-2xl lg:text-3xl">
-                Reach me at: <a href="mailto:contact@aryanshinde.in" target="_blank">contact@aryanshinde.in</a>
+                Got an idea worth shipping?{" "}
+                <a
+                  href="mailto:contact@aryanshinde.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-orisis underline underline-offset-4 decoration-white/60 hover:decoration-white transition-colors"
+                >
+                  contact@aryanshinde.in
+                </a>
               </p>
             </div>
           </div>
